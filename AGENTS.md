@@ -1,153 +1,140 @@
 # AGENTS.md — VINAPLAY
 
-Shared instruction file for all AI coding agents working in this repository.
-Tool-specific files (`CLAUDE.md`, `GEMINI.md`) import this file and must not duplicate it.
+Tệp hướng dẫn dùng chung cho tất cả các tác nhân AI lập trình làm việc trong kho mã này.
+Các tệp dành riêng cho từng công cụ (`CLAUDE.md`, `GEMINI.md`) phải nạp tệp này và không được lặp lại nội dung của nó.
 
-## Project overview
+## Tổng quan dự án
 
-VinaPlay is a single-page Vietnamese word-game hub (`metadata.json`: "Nền tảng trò chơi từ vựng
-tiếng Việt và mini game giải trí đa người chơi"). One game is playable: **Nối Từ Ghép Việt**
-(syllable-chain puzzle). The other games in the catalogue are placeholder cards ("Sắp có").
-The UI language is Vietnamese; code, comments and these docs are in English or mixed.
+VinaPlay là một nền tảng tập trung các trò chơi từ vựng tiếng Việt dạng ứng dụng một trang (`metadata.json`: "Nền tảng trò chơi từ vựng tiếng Việt và mini game giải trí đa người chơi"). Hiện có một trò chơi có thể chơi được: **Nối Từ Ghép Việt** (trò giải đố nối chuỗi âm tiết). Các trò chơi khác trong danh mục chỉ là những thẻ giữ chỗ ("Sắp có").
+Ngôn ngữ giao diện là tiếng Việt; mã nguồn, chú thích và các tài liệu này được viết bằng tiếng Anh hoặc kết hợp nhiều ngôn ngữ.
 
-## Technology stack
+## Ngăn xếp công nghệ
 
-React 19 + TypeScript, Vite 6, Tailwind CSS v4 (via `@tailwindcss/vite`), `motion` for animation,
-`lucide-react` for icons, Express 4 server (`server.ts`) with `@google/genai`, bundled by esbuild.
-Read `package.json` for exact versions — do not restate them elsewhere.
+React 19 + TypeScript, Vite 6, Tailwind CSS v4 (thông qua `@tailwindcss/vite`), `motion` cho hiệu ứng chuyển động,
+`lucide-react` cho biểu tượng, máy chủ Express 4 (`server.ts`) sử dụng `@google/genai`, được đóng gói bằng esbuild.
+Hãy đọc `package.json` để biết phiên bản chính xác — không ghi lặp lại các phiên bản đó ở nơi khác.
 
-## Sources of truth
+## Nguồn tham chiếu chuẩn
 
-- `package.json` — scripts and dependencies.
-- `src/types.ts` — shared domain types (`Game`, `Room`, `LeaderboardEntry`, `WordMatch`, `DailyQuest`, `CategoryType`).
-- `src/App.tsx` — all cross-page state and the seed data constants.
-- `server.ts` — HTTP routes and Gemini prompt/schema.
-- `.env.example` — the only environment variable names to rely on.
+- `package.json` — các script và dependency.
+- `src/types.ts` — các kiểu miền dùng chung (`Game`, `Room`, `LeaderboardEntry`, `WordMatch`, `DailyQuest`, `CategoryType`).
+- `src/App.tsx` — toàn bộ trạng thái dùng xuyên các trang và các hằng dữ liệu khởi tạo.
+- `server.ts` — các tuyến HTTP cùng prompt/schema của Gemini.
+- `.env.example` — nguồn duy nhất được phép dựa vào để xác định tên biến môi trường.
 
-## Repository structure
+## Cấu trúc kho mã
 
-```
-index.html          Vite entry, mounts #root, loads /src/main.tsx
-server.ts           Express server: API routes + Vite middleware (dev) / static dist (prod)
-src/main.tsx        React root (StrictMode)
-src/App.tsx         Root component: navigation, user state, seed data, global modals
-src/types.ts        Shared interfaces/types
-src/index.css       Only `@import "tailwindcss";`
-src/utils/audio.ts  Web Audio sound synthesis helpers
+```text
+index.html          Điểm vào Vite, gắn ứng dụng vào #root, tải /src/main.tsx
+server.ts           Máy chủ Express: các tuyến API + Vite middleware (dev) / phục vụ tệp tĩnh từ dist (prod)
+src/main.tsx        Điểm gốc React (StrictMode)
+src/App.tsx         Component gốc: điều hướng, trạng thái người dùng, dữ liệu khởi tạo, các modal toàn cục
+src/types.ts        Các interface/type dùng chung
+src/index.css       Chỉ chứa `@import "tailwindcss";`
+src/utils/audio.ts  Các hàm hỗ trợ tổng hợp âm thanh bằng Web Audio
 src/components/     Header, Sidebar, Dashboard, LobbyRooms, LeaderboardPage, ProfilePage, WordChainGame
-assets/             Currently empty — inspect before assuming a role
+assets/             Hiện đang trống — hãy kiểm tra trước khi giả định chức năng của thư mục
 ```
 
-`node_modules/` is a dependency directory and `dist/` is generated build output; both are gitignored.
+`node_modules/` là thư mục dependency và `dist/` là đầu ra build được tạo tự động; cả hai đều được Git bỏ qua.
 
-## Package manager and commands
+## Trình quản lý package và các lệnh
 
-npm (`package-lock.json` is present). Exact scripts from `package.json`:
+Dự án sử dụng npm (`package-lock.json` đang tồn tại). Các script chính xác lấy từ `package.json`:
 
-| Command | What it does |
+| Lệnh | Chức năng |
 | --- | --- |
-| `npm install` | install dependencies |
-| `npm run dev` | `tsx server.ts` — Express + Vite middleware on port 3000 |
-| `npm run build` | `vite build` then esbuild bundles `server.ts` → `dist/server.cjs` |
-| `npm start` | `node dist/server.cjs` (expects `NODE_ENV=production` for static serving) |
-| `npm run clean` | `rm -rf dist` (POSIX only; fails in cmd.exe/PowerShell) |
-| `npm run lint` | `tsc --noEmit` — this is the typecheck, not an ESLint run |
+| `npm install` | Cài đặt các dependency |
+| `npm run dev` | Chạy `tsx server.ts` — Express + Vite middleware trên cổng 3000 |
+| `npm run build` | Chạy `vite build`, sau đó esbuild đóng gói `server.ts` → `dist/server.cjs` |
+| `npm start` | Chạy `node dist/server.cjs` (cần `NODE_ENV=production` để phục vụ nội dung tĩnh) |
+| `npm run clean` | Chạy `rm -rf dist` (chỉ dùng được trên POSIX; sẽ thất bại trong cmd.exe/PowerShell) |
+| `npm run lint` | Chạy `tsc --noEmit` — đây là bước kiểm tra kiểu, không phải chạy ESLint |
 
-There is **no test script, no test framework, and no ESLint/Prettier config** in this repository.
-Do not claim tests were run, and do not introduce a test or lint framework without approval.
+Kho mã này **không có script kiểm thử, không có framework kiểm thử và không có cấu hình ESLint/Prettier**.
+Không được tuyên bố rằng đã chạy kiểm thử và không được tự ý thêm framework kiểm thử hoặc lint khi chưa được phê duyệt.
 
-## Generated and restricted paths
+## Các đường dẫn được tạo tự động và bị hạn chế
 
-- Never edit `node_modules/` or `dist/` by hand.
-- Never edit `package-lock.json` except as the result of an intentional, approved dependency change.
-- Never commit secrets or real API keys; `.gitignore` already excludes `.env*` (except `.env.example`).
+- Tuyệt đối không chỉnh sửa thủ công `node_modules/` hoặc `dist/`.
+- Tuyệt đối không chỉnh sửa `package-lock.json`, trừ khi thay đổi đó là kết quả của một thay đổi dependency có chủ đích và đã được phê duyệt.
+- Tuyệt đối không commit secret hoặc API key thật; `.gitignore` đã loại trừ `.env*` ngoại trừ `.env.example`.
 
-## Before changing code
+## Trước khi thay đổi mã nguồn
 
-Read the file you are about to change plus every call site of anything you touch. Props and shared
-types flow from `App.tsx` downward — changing a prop or a type in `src/types.ts` means reading and
-updating all consumers. Keep changes scoped: no unrelated refactors, renames, or reformatting.
+Hãy đọc tệp bạn sắp thay đổi cùng với mọi vị trí gọi hoặc sử dụng bất kỳ thứ gì mà bạn tác động đến. Props và các kiểu dùng chung được truyền từ `App.tsx` xuống dưới — việc thay đổi một prop hoặc một kiểu trong `src/types.ts` đồng nghĩa với việc phải đọc và cập nhật tất cả nơi sử dụng chúng. Giữ phạm vi thay đổi đúng với yêu cầu: không refactor, đổi tên hoặc định dạng lại những phần không liên quan.
 
-## TypeScript conventions observed
+## Các quy ước TypeScript đang được áp dụng
 
-- `tsconfig.json`: ESNext modules, `bundler` resolution, `noEmit`, `jsx: react-jsx`, `isolatedModules`.
-  There is no `strict: true` — do not rely on strict-mode-only behaviour without checking.
-- Path alias `@/*` maps to the repository root (also configured in `vite.config.ts`).
-- Shared cross-component types live in `src/types.ts`. Types used by exactly one component
-  (e.g. `ChainWord`, `Player`, `RoomSettings`, `WordChainGameProps`) are declared in that component file.
-- Props are typed with a local `interface <Component>Props` and destructured in the signature.
+- `tsconfig.json`: module ESNext, cơ chế phân giải `bundler`, `noEmit`, `jsx: react-jsx`, `isolatedModules`.
+  Không có `strict: true` — không được dựa vào hành vi chỉ có khi bật chế độ strict mà chưa kiểm tra.
+- Bí danh đường dẫn `@/*` ánh xạ tới thư mục gốc của kho mã và cũng được cấu hình trong `vite.config.ts`.
+- Các kiểu được dùng chung giữa nhiều component nằm trong `src/types.ts`. Các kiểu chỉ được sử dụng bởi đúng một component
+  — ví dụ `ChainWord`, `Player`, `RoomSettings`, `WordChainGameProps` — được khai báo trong tệp của component đó.
+- Props được định kiểu bằng một `interface <Component>Props` cục bộ và được destructure trong phần khai báo hàm.
 
-## React conventions observed
+## Các quy ước React đang được áp dụng
 
-- Function components with `export default function Name(props)`; one component per file.
-- Hooks only: `useState`, `useEffect`, `useRef`. No state library, no router, no context, no data layer.
-- Lazy `useState(() => ...)` initialisers read `localStorage`; each persisted value has its own
-  `useEffect` that writes it back. Keys: `userNickname`, `userLevel`, `userXp`, `coins`, `gems`,
+- Sử dụng function component theo dạng `export default function Name(props)`; mỗi tệp chứa một component.
+- Chỉ sử dụng hook: `useState`, `useEffect`, `useRef`. Không có thư viện quản lý trạng thái, không có router, không có context và không có tầng dữ liệu.
+- Các hàm khởi tạo trì hoãn `useState(() => ...)` đọc dữ liệu từ `localStorage`; mỗi giá trị được lưu lâu dài có một
+  `useEffect` riêng để ghi dữ liệu trở lại. Các khóa gồm: `userNickname`, `userLevel`, `userXp`, `coins`, `gems`,
   `trophies`, `soundEnabled`.
-- Navigation is conditional rendering on `currentTab` / `isPlayingWordChain` in `App.tsx`, not a router.
-- Timers/intervals created in effects are cleared in the effect's cleanup — preserve this.
+- Điều hướng được thực hiện bằng render có điều kiện dựa trên `currentTab` / `isPlayingWordChain` trong `App.tsx`, không sử dụng router.
+- Các timer/interval được tạo trong effect phải được hủy trong hàm cleanup của effect — phải duy trì quy tắc này.
 
-## Component and state-management conventions
+## Các quy ước về component và quản lý trạng thái
 
-- All shared state is owned by `App.tsx` and passed down as props; children are otherwise self-contained
-  and hold only local UI state (modals, dropdowns, form fields).
-- Callbacks are named `on*` in props and `handle*` in the owner (`onPlayGame`/`handlePlayGame`).
-- Seed data (`INITIAL_GAMES`, `INITIAL_ROOMS`, `INITIAL_LEADERBOARD`, `INITIAL_QUESTS`) is static and
-  in-memory; multiplayer opponents in `WordChainGame` are simulated with timers, not real networking.
-  Do not describe this app as having real multiplayer or a database.
+- Toàn bộ trạng thái dùng chung thuộc quyền quản lý của `App.tsx` và được truyền xuống thông qua props; ngoài ra, các component con hoạt động độc lập và chỉ giữ trạng thái giao diện cục bộ như modal, menu thả xuống và trường biểu mẫu.
+- Callback trong props được đặt tên theo dạng `on*`, còn hàm xử lý trong component sở hữu được đặt tên theo dạng `handle*`, ví dụ `onPlayGame`/`handlePlayGame`.
+- Dữ liệu khởi tạo (`INITIAL_GAMES`, `INITIAL_ROOMS`, `INITIAL_LEADERBOARD`, `INITIAL_QUESTS`) là dữ liệu tĩnh và chỉ tồn tại trong bộ nhớ; các đối thủ nhiều người chơi trong `WordChainGame` được mô phỏng bằng timer, không sử dụng kết nối mạng thật.
+  Không được mô tả ứng dụng này là có hệ thống nhiều người chơi thật hoặc có cơ sở dữ liệu.
 
-## Audio rules
+## Quy tắc về âm thanh
 
-- All sounds are synthesised in `src/utils/audio.ts` with the Web Audio API (`playSuccessSound`,
-  `playErrorSound`, `playClickSound`, `playCountdownSound`). No audio files are loaded.
-- Every call site must be guarded by `if (soundEnabled)`; `soundEnabled` is passed down from `App.tsx`.
-- Keep the shared lazily-created `AudioContext`, the `state === "suspended"` resume, and the
-  try/catch + `console.warn` fallback for blocked autoplay.
+- Toàn bộ âm thanh được tổng hợp trong `src/utils/audio.ts` bằng Web Audio API (`playSuccessSound`,
+  `playErrorSound`, `playClickSound`, `playCountdownSound`). Không có tệp âm thanh nào được tải.
+- Mọi vị trí gọi các hàm âm thanh đều phải được bảo vệ bằng `if (soundEnabled)`; `soundEnabled` được truyền xuống từ `App.tsx`.
+- Phải giữ nguyên `AudioContext` dùng chung được khởi tạo trì hoãn, thao tác tiếp tục chạy khi `state === "suspended"` và cơ chế dự phòng `try/catch` + `console.warn` khi autoplay bị chặn.
 
-## Server and API boundaries
+## Ranh giới máy chủ và API
 
-`server.ts` runs Express on port 3000 and exposes:
+`server.ts` chạy Express trên cổng 3000 và cung cấp:
 
 - `GET /api/health` → `{ status, geminiConfigured }`
-- `POST /api/gemini/play` → validates a player word and returns the AI's chained word (JSON schema enforced)
-- `GET /api/gemini/suggest` → suggests a starting word, with a hard-coded fallback on error
+- `POST /api/gemini/play` → kiểm tra tính hợp lệ của từ do người chơi nhập và trả về từ nối tiếp của AI; kết quả bắt buộc tuân theo JSON schema
+- `GET /api/gemini/suggest` → gợi ý một từ bắt đầu, với phương án dự phòng được viết cố định khi xảy ra lỗi
 
-The Gemini client is only constructed when `GEMINI_API_KEY` is set; `POST /api/gemini/play` returns 500
-when it is not, and `/api/gemini/suggest` falls back to a static word. **The current `src/` code calls
-none of these endpoints** — the word chains are hard-coded in `src/components/WordChainGame.tsx`.
-Do not document or assume a client→server call path that does not exist.
-In development Vite runs as middleware; in production (`NODE_ENV=production`) Express serves `dist/`
-and SPA-falls back to `dist/index.html`.
+Gemini client chỉ được khởi tạo khi `GEMINI_API_KEY` được thiết lập; `POST /api/gemini/play` trả về mã lỗi 500
+khi biến này không được thiết lập, còn `/api/gemini/suggest` sẽ dùng một từ tĩnh làm phương án dự phòng. **Mã nguồn hiện tại trong `src/` không gọi bất kỳ endpoint nào trong số này** — các chuỗi nối từ được viết cố định trong `src/components/WordChainGame.tsx`.
+Không được ghi tài liệu hoặc giả định rằng tồn tại một luồng gọi từ client → server khi luồng đó thực tế không tồn tại.
+Trong môi trường phát triển, Vite chạy dưới dạng middleware; trong môi trường production (`NODE_ENV=production`), Express phục vụ `dist/`
+và sử dụng `dist/index.html` làm phương án fallback cho SPA.
 
-## Environment and secrets
+## Môi trường và secret
 
-Only the names in `.env.example` are authoritative: `GEMINI_API_KEY` and `APP_URL`. Both are read
-server-side via `dotenv`; no `import.meta.env` usage exists in `src/`. Never print, copy, or commit a
-secret value. Ask before adding, renaming, or removing an environment variable.
+Chỉ các tên được khai báo trong `.env.example` mới là nguồn tham chiếu có thẩm quyền: `GEMINI_API_KEY` và `APP_URL`. Cả hai đều được đọc ở phía máy chủ thông qua `dotenv`; không có cách sử dụng `import.meta.env` nào trong `src/`. Tuyệt đối không in, sao chép hoặc commit giá trị secret. Phải hỏi trước khi thêm, đổi tên hoặc xóa một biến môi trường.
 
-## Dependency policy
+## Chính sách dependency
 
-Do not add, remove, or upgrade dependencies without explicit approval. Prefer what is already installed.
+Không được thêm, xóa hoặc nâng cấp dependency khi chưa có sự phê duyệt rõ ràng. Ưu tiên sử dụng những gì đã được cài đặt.
 
-## Validation
+## Xác thực
 
-Before reporting a change as done, actually run:
+Trước khi báo cáo rằng một thay đổi đã hoàn tất, hãy thực sự chạy:
 
-```
+```bash
 npm run lint     # tsc --noEmit
-npm run build    # only when the change affects the build or server bundle
+npm run build    # chỉ khi thay đổi ảnh hưởng đến quá trình build hoặc bundle máy chủ
 ```
 
-Report the exact commands run and their real output. If a command fails or was not run, say so.
-There is no test command to run.
+Báo cáo chính xác các lệnh đã chạy và kết quả thực tế của chúng. Nếu một lệnh thất bại hoặc chưa được chạy, phải nói rõ.
+Không có lệnh kiểm thử nào để chạy.
 
-## Definition of done
+## Tiêu chí hoàn thành
 
-Change scoped to the request; all call sites of changed props/types updated; conventions above
-followed (Tailwind utility classes inline, Vietnamese UI strings); `npm run lint` passes; no secrets
-and no edits to `dist/`, `node_modules/`, or `package-lock.json` unless intended.
+Thay đổi phải nằm trong phạm vi yêu cầu; tất cả nơi sử dụng các prop/type đã thay đổi phải được cập nhật; các quy ước nêu trên phải được tuân thủ — bao gồm utility class Tailwind viết trực tiếp inline và chuỗi giao diện bằng tiếng Việt; `npm run lint` phải chạy thành công; không để lộ secret và không chỉnh sửa `dist/`, `node_modules/` hoặc `package-lock.json` trừ khi việc đó là có chủ đích.
 
-## Completion report requirements
+## Yêu cầu đối với báo cáo hoàn thành
 
-State: files changed, what changed and why, the exact commands run with their results, anything you
-could not verify, and any assumption you had to make. Do not claim success you did not verify.
+Nêu rõ: các tệp đã thay đổi, nội dung đã thay đổi và lý do thay đổi, chính xác các lệnh đã chạy cùng kết quả của chúng, mọi nội dung không thể xác minh và mọi giả định đã phải đưa ra. Không được tuyên bố thành công nếu chưa thực sự xác minh.
